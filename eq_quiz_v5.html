@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EQ感情調節スタイル診断</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.qw{max-width:600px;margin:0 auto;padding:1.25rem 1rem;font-family:sans-serif;box-sizing:border-box}
+.pbar{height:4px;background:#e8e4de;border-radius:4px;margin-bottom:1.75rem}
+.pfill{height:4px;background:#7F77DD;border-radius:4px;transition:width .4s ease}
+.qno{font-size:12px;color:#888;margin-bottom:.4rem}
+.qdim{display:inline-block;font-size:11px;color:#534AB7;background:#EEEDFE;padding:3px 10px;border-radius:20px;margin-bottom:.6rem}
+.qtxt{font-size:16px;font-weight:500;color:#1a1814;line-height:1.65;margin-bottom:.4rem}
+.qref{font-size:12px;color:#888;padding:6px 10px;background:#f3efe8;border-radius:8px;margin-bottom:1.25rem;line-height:1.6;display:block}
+.opt{display:block;width:100%;text-align:left;padding:.9rem 1.1rem;margin-bottom:.6rem;background:#fff;border:0.5px solid #ddd;border-radius:12px;cursor:pointer;font-size:15px;line-height:1.6;color:#1a1814;transition:border-color .15s,background .15s;box-sizing:border-box;font-family:sans-serif}
+.opt:hover{border-color:#7F77DD;background:#EEEDFE;color:#3C3489}
+.olbl{font-size:11px;font-weight:500;color:#aaa;display:block;margin-bottom:3px;letter-spacing:.05em}
+.opt:hover .olbl{color:#534AB7}
+.rc{background:#fff;border:0.5px solid #ddd;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:.75rem}
+.rtype{font-size:20px;font-weight:500;margin-bottom:.2rem}
+.rsub{font-size:13px;margin-bottom:0;opacity:.8}
+.rslbl{font-size:11px;font-weight:500;color:#534AB7;margin-bottom:.35rem;letter-spacing:.04em;display:block}
+.rtxt{font-size:14px;color:#1a1814;line-height:1.75}
+.brow{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.blbl{font-size:13px;color:#666;min-width:100px}
+.btrk{flex:1;height:5px;background:#e8e4de;border-radius:4px}
+.bfil{height:5px;border-radius:4px;transition:width .6s ease}
+.bval{font-size:12px;color:#888;min-width:30px;text-align:right}
+.total-score{display:flex;align-items:baseline;gap:8px;margin-bottom:1rem;padding:.75rem 1rem;background:#f3efe8;border-radius:8px}
+.ts-label{font-size:13px;color:#666}
+.ts-num{font-size:24px;font-weight:500;color:#534AB7}
+.ts-max{font-size:13px;color:#aaa}
+.disc{font-size:12px;color:#aaa;margin-top:1.25rem;line-height:1.65;padding:9px 12px;border-left:2px solid #ddd}
+.nlink{display:inline-flex;align-items:center;gap:6px;margin-top:1rem;padding:.55rem 1.1rem;border:0.5px solid #ccc;border-radius:8px;font-size:13px;color:#555;background:transparent;cursor:pointer;text-decoration:none}
+.nlink:hover{background:#f3efe8}
+.rbtn{display:inline-block;margin-top:.5rem;margin-left:.5rem;padding:.55rem 1.1rem;border:0.5px solid #ccc;border-radius:8px;font-size:13px;color:#555;background:transparent;cursor:pointer;font-family:sans-serif}
+.rbtn:hover{background:#f3efe8}
+@media(max-width:480px){.qtxt{font-size:15px}.opt{font-size:14px;padding:.8rem .9rem}.blbl{min-width:80px}.rtype{font-size:18px}.ts-num{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="qw">
+<h2 class="sr-only">EQ感情調節スタイル診断 — Mayer・Salovey・Gross理論に基づく5問テスト</h2>
+
+<div id="qa">
+  <div class="pbar"><div class="pfill" id="pf" style="width:0%"></div></div>
+  <div class="qno" id="qno"></div>
+  <span class="qdim" id="qdim"></span>
+  <div class="qtxt" id="qtxt"></div>
+  <span class="qref" id="qref"></span>
+  <div id="qopts"></div>
+</div>
+
+<div id="ra" style="display:none"></div>
+</div>
+
+<script>
+var NOTE_URL = "https://note.com/YOUR_ARTICLE_URL";
+
+// ─────────────────────────────────────────────────────────
+// 設問データ
+//
+// 【修正①】Q1のAの dims を regulation:+1 → regulation:-1 に変更
+//
+// 根拠：
+// 「イライラをあまり意識せず切り替えようとする」行動は
+// Gross（1998）の感情調節プロセスモデルでいう
+// 「表出抑制（expressive suppression）」または「感情回避」に近い。
+// これは適応的な調節（認知的再評価）とは異なるため、
+// regulation をプラスにするのは理論的に誤り。
+// ─────────────────────────────────────────────────────────
+var Qs = [
+  {
+    dim: "感情の認識",
+    ref: "測定対象：感情の知覚（Mayer & Salovey, 1997 — 4枝モデル 第1枝 / DERS: Gratz & Roemer, 2004）",
+    q:   "上司や同僚に理不尽なことを言われて、胸の中にジリジリとした怒りが湧いてきた。そのとき、あなたが最初にすることはどちらに近いですか？",
+    a: {
+      t:    "「気にしても仕方ない」と頭を切り替え、すぐに次の仕事に手をつけようとする。モヤモヤは見ないようにする。",
+      dims: { awareness: -1, regulation: -1 }
+      // 感情を認識せず回避する行動は抑制的対処であり、適応的調節ではない
+    },
+    b: {
+      t:    "作業の手を止めて「あ、自分は今かなり腹が立っているんだな」と、胸の中の感情をひとまず確認する。",
+      dims: { awareness: 1, regulation: 1 }
+      // 感情を認識すること自体が調節の第一歩（Gross, 1998 プロセスモデル）
+    }
+  },
+  {
+    dim: "感情の活用",
+    ref: "測定対象：感情の活用・意思決定への組み込み（Mayer & Salovey, 1997 — 第2枝 / Damasio, 1994 ソマティックマーカー仮説）",
+    q:   "転職・引越し・大きな買い物など、人生の岐路に立ったとき。条件は悪くないのに、どこかに「うーん、なんか違う気がする…」という引っかかりがある。あなたはその感覚をどう扱いますか？",
+    a: { t: "「感覚より条件で選ぶべきだ」と、給与・立地・スペックなど数字で比較して決める。なんとなくの感覚は無視する。",                       dims: { appraisal: -1 } },
+    b: { t: "「なぜ引っかかるんだろう？」と少し立ち止まって考える。その違和感を手がかりに、自分が本当に大切にしていることを探ろうとする。",     dims: { appraisal:  1 } }
+  },
+  {
+    dim: "感情の理解",
+    ref: "測定対象：感情の複雑性の理解（Mayer & Salovey, 1997 — 第3枝 / Lindquist & Barrett, 2008）",
+    q:   "パートナーや親友と口論になり、言い合いのまま終わってしまった夜。布団に入っても、ざわざわした気持ちが残っている。あなたはその感情をどう受け止めますか？",
+    a: { t: "「寝れば忘れる」「時間が解決する」と思い、あまり深く掘り下げずにやり過ごそうとする。",                                                                   dims: { understanding: -1 } },
+    b: { t: "「自分はなぜあんなに腹が立ったんだろう」と考えてみる。怒りの奥に「傷ついた」「わかってほしかった」という気持ちが隠れていないか、探ろうとする。",  dims: { understanding:  1 } }
+  },
+  {
+    dim: "感情の調節",
+    ref: "測定対象：認知的再評価 vs 表出抑制（Gross, 1998 — 感情調節プロセスモデル / Gross & John, 2003）",
+    q:   "会議中、自分の企画を頭ごなしに否定された。明らかに的外れな批判なのに、立場上言い返せない。怒りがグッと込み上げてくる。そのとき、あなたはどうしますか？",
+    a: { t: "表情を崩さず「ありがとうございます」と返す。怒りはぐっと飲み込んで、なかったことにしようとする。",                                                          dims: { regulation: -1 } },
+    b: { t: "「あの人なりの懸念があったのかもしれない」「自分の説明が足りなかった部分もあるかも」と、ひとつ視点をずらして状況を捉え直そうとする。",  dims: { regulation:  1 } }
+  },
+  {
+    dim: "感情の受容",
+    ref: "測定対象：感情の非受容・自己批判（DERS: Gratz & Roemer, 2004 / Neff, 2003 Self-Compassion / Linehan, 1993 DBT）",
+    q:   "仕事でミスをした、大切な人に傷つくことを言われた——そんな日の夜、ひとりになったとき。あなたは自分にどんなふうに接しますか？",
+    a: {
+      t:    "「こんなことでメソメソしてどうする」と自分を叱咤して、すぐにスマホを開いたり、何か予定を入れたりして気を紛らわせようとする。",
+      dims: { acceptance: -1, regulation: -1 }
+    },
+    b: {
+      t:    "「今日はしんどかったな、よく頑張った」と自分に声をかけて、好きな飲み物を温めたり、早めにお風呂に入ったりと、自分をいたわることを優先する。",
+      dims: { acceptance: 1, regulation: 1 }
+    }
+  }
+];
+
+var scores = { awareness: 0, appraisal: 0, understanding: 0, regulation: 0, acceptance: 0 };
+
+// regulation は Q1・Q4・Q5 の3問で加算される → -3〜+3
+// 他軸は各1問 → -1〜+1
+var dimMax = { awareness: 1, appraisal: 1, understanding: 1, regulation: 3, acceptance: 1 };
+
+// ─────────────────────────────────────────────────────────
+// 結果タイプ定義
+//
+// 【修正②】バランス型の条件を強化
+// 旧：total >= 3
+// 新：total >= 3 && regulation >= 0 && acceptance >= 0
+//
+// 根拠：
+// 感情調節（regulation）と感情受容（acceptance）が
+// マイナスであればバランス型とは言えない。
+// この2軸は感情調節の中核的能力であるため、
+// 最低限ゼロ以上であることを条件に加える。
+// ─────────────────────────────────────────────────────────
+var typeList = [
+  {
+    id:   "balanced",
+    cond: function(s) {
+      var total = s.awareness + s.appraisal + s.understanding + s.regulation + s.acceptance;
+      // 修正②：regulation と acceptance の最低条件を追加
+      return total >= 3 && s.regulation >= 0 && s.acceptance >= 0;
+    },
+    type:   "感情調節が柔軟にできているタイプ",
+    sub:    "複数の軸にわたってバランスよく機能しています",
+    desc:   "Mayer & Saloveyの4枝モデル（1997）でいえば、感情の知覚・活用・理解・調節が比較的バランスよく働いている状態です。Gross（1998）のいう「認知的再評価」を自然に使えており、感情を情報として活用できています。",
+    advice: "高いEQは「感情を感じない」ことではなく「感情と上手く付き合う」こと。感情が揺れる瞬間も自然なものとして受け入れ続けてください。",
+    color: "#0F6E56", fill: "#E1F5EE", border: "#9FE1CB"
+  },
+  {
+    id:   "suppressor",
+    cond: function(s) { return s.regulation <= -1 && s.awareness >= 1; },
+    type:   "感情を抑制しやすいタイプ",
+    sub:    "気づいているが、抑え込む傾向があります",
+    desc:   "Gross & Levenson（1997）の研究によれば、感情の表出抑制は内側の感情体験を消さず、生理的な覚醒を高めたまま維持します。Richards & Gross（2000）は抑制が記憶や認知資源に負荷をかけることも示しています。「我慢すれば消える」は心理学的には支持されていません。",
+    advice: "Gross（1998）が提案する「認知的再評価」——状況の解釈を変えること——が、抑制より適応的な結果をもたらすことが示されています。まず「今、何を感じているか」を一言で言語化するところから始めてみてください。",
+    color: "#993C1D", fill: "#FAECE7", border: "#F5C4B3"
+  },
+  {
+    id:   "selfcritical",
+    cond: function(s) { return s.acceptance <= -1; },
+    type:   "自己批判が感情調節を妨げているタイプ",
+    sub:    "感情への気づきはあるが、感じた自分を責める傾向があります",
+    desc:   "Neff（2003）のSelf-Compassion研究によれば、感情を感じた自分を批判・否定する傾向は慢性的な心理的苦痛と相関します。Linehan（1993）のDBT（弁証法的行動療法）は、感情の「妥当化」——否定せず事実として認めること——を回復の第一歩と位置づけています。",
+    advice: "「悲しむ自分はダメだ」ではなく「今悲しいのは当然だ」という自己への妥当化の言葉が、感情調節の負荷を下げることが示されています（Neff & Germer, 2013）。",
+    color: "#72243E", fill: "#FBEAF0", border: "#F4C0D1"
+  },
+  {
+    id:   "lowaware",
+    cond: function(s) { return s.awareness <= -1; },
+    type:   "感情への気づきを高めるとよいタイプ",
+    sub:    "感情の識別・認識が苦手な傾向があります",
+    desc:   "Gratz & Roemer（2004）のDERSでいう「感情識別困難」に関連しています。Lieberman et al.（2007）はfMRI研究で、感情のラベリング（言語化）が扁桃体の反応を緩和することを示しています。自分の感情に名前をつけることが難しいと、調節の糸口も見つかりにくくなります。",
+    // 修正③：Pennebaker（1997）の引用を正確な範囲に修正
+    // 旧：「感情日記が感情認識の精度を上げる」（Pennebaker研究が直接示した内容ではない）
+    // 新：Pennebaker研究の実際の知見（表現的筆記の心理的効果）に限定した記述に修正
+    advice: "「今、自分は何を感じているか」を1日1回だけ短く書き出す習慣が助けになることがあります。Pennebaker（1997）の表現的筆記研究は、感情体験を言語化することが心理的ウェルビーイングの改善と関連することを示しています。",
+    color: "#185FA5", fill: "#E6F1FB", border: "#B5D4F4"
+  }
+];
+
+var defaultType = {
+  id:     "default",
+  type:   "感情と理性が葛藤しているタイプ",
+  sub:    "揺れながらも、バランスを模索している状態です",
+  desc:   "感情に気づく力はありますが、どう扱えばいいか迷っている状態です。Gross（1998）の感情調節プロセスモデルでいえば、抑制と再評価のあいだで揺れている段階にあります。これは回復・成長の過程として自然なことです。",
+  advice: "感情を「正しく処理しなければ」と焦らなくて大丈夫です。Stroebe & Schut（1999）が示すように、揺れながら進むこと自体が健全な適応のプロセスです。",
+  color: "#534AB7", fill: "#EEEDFE", border: "#AFA9EC"
+};
+
+var dimLabels = {
+  awareness:    "感情の認識",
+  appraisal:    "感情の活用",
+  understanding:"感情の理解",
+  regulation:   "感情の調節",
+  acceptance:   "感情の受容"
+};
+var dimColors = {
+  awareness:    "#534AB7",
+  appraisal:    "#0F6E56",
+  understanding:"#185FA5",
+  regulation:   "#D85A30",
+  acceptance:   "#D4537E"
+};
+
+var cur = 0;
+
+function render() {
+  var q = Qs[cur];
+  document.getElementById('pf').style.width = Math.round((cur + 1) / Qs.length * 100) + '%';
+  document.getElementById('qno').textContent  = 'Q' + (cur + 1) + ' / ' + Qs.length;
+  document.getElementById('qdim').textContent = q.dim;
+  document.getElementById('qtxt').textContent = q.q;
+  document.getElementById('qref').textContent = q.ref;
+
+  var oc = document.getElementById('qopts');
+  oc.innerHTML = '';
+  [q.a, q.b].forEach(function(opt, i) {
+    var btn = document.createElement('button');
+    btn.className = 'opt';
+    var lbl = document.createElement('span');
+    lbl.className   = 'olbl';
+    lbl.textContent = String.fromCharCode(65 + i);
+    var txt = document.createTextNode(opt.t);
+    btn.appendChild(lbl);
+    btn.appendChild(txt);
+    btn.onclick = (function(dims) {
+      return function() { choose(dims); };
+    })(opt.dims);
+    oc.appendChild(btn);
+  });
+}
+
+function choose(dims) {
+  Object.keys(dims).forEach(function(k) {
+    if (scores[k] !== undefined) scores[k] += dims[k];
+  });
+  cur++;
+  if (cur < Qs.length) { render(); } else { showResult(); }
+}
+
+function showResult() {
+  document.getElementById('pf').style.width = '100%';
+  document.getElementById('qa').style.display = 'none';
+  var ra = document.getElementById('ra');
+  ra.style.display = 'block';
+
+  var matched = typeList.filter(function(t) { return t.cond(scores); });
+  if (matched.length === 0) matched = [defaultType];
+
+  // 総合スコアを計算して表示（指摘⑥への対応）
+  var total = scores.awareness + scores.appraisal + scores.understanding
+            + scores.regulation + scores.acceptance;
+  // 理論上の最大値：1+1+1+3+1 = 7、最小値：-1-1-1-3-1 = -7
+  var totalMax = 7;
+
+  // バーHTML生成
+  var barsHtml = '';
+  Object.keys(scores).forEach(function(k) {
+    var raw = scores[k];
+    var max = dimMax[k];
+    var pct = Math.round(Math.max(0, Math.min(1, (raw + max) / (max * 2))) * 100);
+    barsHtml +=
+      '<div class="brow">' +
+        '<div class="blbl">' + dimLabels[k] + '</div>' +
+        '<div class="btrk"><div class="bfil" style="width:' + pct + '%;background:' + dimColors[k] + '"></div></div>' +
+        '<div class="bval">' + pct + '%</div>' +
+      '</div>';
+  });
+
+  // タイプカードHTML生成（複数タイプ対応）
+  var typeCardsHtml = '';
+  matched.forEach(function(t) {
+    typeCardsHtml +=
+      '<div class="rc" style="border-left:3px solid ' + t.border + ';border-radius:0 12px 12px 0;background:' + t.fill + ';margin-bottom:.75rem">' +
+        '<div class="rtype" style="color:' + t.color + '">' + t.type + '</div>' +
+        '<div class="rsub"  style="color:' + t.color + '">' + t.sub  + '</div>' +
+      '</div>' +
+      '<div class="rc">' +
+        '<span class="rslbl">あなたの状態について</span>' +
+        '<div class="rtxt">' + t.desc + '</div>' +
+      '</div>' +
+      '<div class="rc">' +
+        '<span class="rslbl">今できること</span>' +
+        '<div class="rtxt">' + t.advice + '</div>' +
+      '</div>';
+  });
+
+  var multiNote = matched.length > 1
+    ? '<div style="font-size:12px;color:#666;margin-bottom:.75rem;padding:8px 12px;background:#f3efe8;border-radius:8px">' +
+        'あなたは複数の傾向が重なっています。それぞれの解説を参考にしてください。' +
+      '</div>'
+    : '';
+
+  ra.innerHTML =
+    multiNote +
+    typeCardsHtml +
+    '<div class="rc">' +
+      '<span class="rslbl">5つの軸のスコア</span>' +
+      // 総合スコア表示
+      '<div class="total-score">' +
+        '<span class="ts-label">総合スコア</span>' +
+        '<span class="ts-num">' + (total >= 0 ? '+' : '') + total + '</span>' +
+        '<span class="ts-max">/ +' + totalMax + '</span>' +
+      '</div>' +
+      barsHtml +
+      '<div style="font-size:12px;color:#aaa;margin-top:8px;line-height:1.6">' +
+        '各軸のスコアは選択の傾向を示す目安です。低いほど「課題が大きい」ではなく「伸びしろがある」と読んでください。' +
+      '</div>' +
+    '</div>' +
+    '<div class="disc">' +
+      'このテストはMayer & Saloveyの4枝モデル（1997）、GrossのERQ（1998）、Gratz & RoemerのDERS（2004）、Neff（2003）を参考にした自己理解ツールです。臨床的な診断ではありません。5問という設問数は正式尺度（ERQ: 10問、DERS: 36問）より測定精度が低くなります。傾向の把握としてご利用ください。' +
+    '</div>' +
+    '<div style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">' +
+      '<a class="nlink" href="' + NOTE_URL + '" target="_blank" rel="noopener noreferrer">' +
+        '<i class="ti ti-external-link" aria-hidden="true" style="font-size:15px"></i>' +
+        '詳しい解説記事を読む（note）' +
+      '</a>' +
+      '<button class="rbtn" onclick="restart()">' +
+        '<i class="ti ti-refresh" aria-hidden="true" style="font-size:15px"></i>' +
+        ' もう一度やってみる' +
+      '</button>' +
+    '</div>';
+}
+
+function restart() {
+  Object.keys(scores).forEach(function(k) { scores[k] = 0; });
+  cur = 0;
+  document.getElementById('ra').style.display = 'none';
+  document.getElementById('qa').style.display = 'block';
+
+  // Fix③：transition を一時的に無効化してから 0% に戻す
+  // これにより「0%→20%へのアニメーション」ではなく
+  // 「即座に0%にリセット→render()で20%にアニメーション」になる
+  var pf = document.getElementById('pf');
+  pf.style.transition = 'none';
+  pf.style.width = '0%';
+  // 次フレームで transition を再有効化（ブラウザの描画タイミングを考慮）
+  requestAnimationFrame(function() {
+    pf.style.transition = 'width .4s ease';
+    render();
+  });
+}
+
+render();
+</script>
+</body>
+</html>
